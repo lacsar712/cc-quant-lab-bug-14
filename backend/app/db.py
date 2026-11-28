@@ -125,10 +125,12 @@ CREATE TABLE IF NOT EXISTS 盈亏日结 (
 );
 
 CREATE TABLE IF NOT EXISTS 规则键值 (
-    键 TEXT PRIMARY KEY,
+    键 TEXT NOT NULL,
+    轨 TEXT NOT NULL DEFAULT '生效',
     值 TEXT NOT NULL,
     说明 TEXT,
-    更新时间 TEXT NOT NULL DEFAULT (datetime('now'))
+    更新时间 TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (键, 轨)
 );
 """
 

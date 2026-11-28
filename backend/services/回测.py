@@ -9,6 +9,7 @@ from app.db import rows_to_list
 
 from services import 品种 as sym_svc
 from services import 策略 as strat_svc
+from services import 规则 as rule_svc
 
 
 def _batch_code() -> str:
@@ -76,6 +77,11 @@ def run_backtest_batch(conn, strategy_id: int, symbol_id: int, capital: float | 
         """UPDATE 回测批次 SET 结束资金=?, 状态='完成', 胜率=?, 最大回撤=? WHERE id=?""",
         (round(equity, 2), round(win_rate, 4), round(max_dd, 4), bid),
     )
+    # 回测口径只取生效轨快照：草稿影不得入快照、不得被标成生效绿。
+    status = rule_svc.track_status(conn)
+    snapshot = rule_svc.effective_snapshot(
+        conn, ["max_lots", "max_daily_loss", "slippage_ticks", "commission_rate"]
+    )
     return {
         "ok": True,
         "batch_id": bid,
@@ -84,6 +90,9 @@ def run_backtest_batch(conn, strategy_id: int, symbol_id: int, capital: float | 
         "end_capital": round(equity, 2),
         "win_rate": round(win_rate, 4),
         "max_drawdown": round(max_dd, 4),
+        "读轨": status["读轨"],
+        "effective_aligned": status["aligned"],
+        "effective_snapshot": snapshot,
     }
 
 

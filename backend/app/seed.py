@@ -92,7 +92,7 @@ def seed_database(db_path: str | None = None) -> dict:
                 ("commission_rate", "0.00015", "仿真手续费率"),
             ]
             conn.executemany(
-                "INSERT INTO 规则键值 (键, 值, 说明) VALUES (?,?,?)",
+                "INSERT INTO 规则键值 (键, 轨, 值, 说明) VALUES (?, '生效', ?, ?)",
                 rules,
             )
             summary["rules"] = len(rules)
@@ -141,7 +141,8 @@ def _synthetic_bars() -> list[tuple]:
 
 def _seed_ruledrf(conn) -> None:
     conn.execute(
-        "CREATE TABLE IF NOT EXISTS 规则键值(键 TEXT PRIMARY KEY, 值 TEXT NOT NULL)"
+        "CREATE TABLE IF NOT EXISTS 规则键值(键 TEXT NOT NULL, 轨 TEXT NOT NULL, "
+        "值 TEXT NOT NULL, PRIMARY KEY(键, 轨))"
     )
     for k, v in (
         ("ruledrf_chip", "规页已亮"),
@@ -151,6 +152,7 @@ def _seed_ruledrf(conn) -> None:
         ("ruledrf_cutover_fp", "stale-fp"),
     ):
         conn.execute(
-            "INSERT INTO 规则键值(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
+            "INSERT INTO 规则键值(键,轨,值) VALUES (?, '生效', ?) "
+            "ON CONFLICT(键,轨) DO UPDATE SET 值=excluded.值",
             (k, v),
         )

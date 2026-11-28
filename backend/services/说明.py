@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from app.config import Config
 from app.db import rows_to_list
+from services import 规则 as rule_svc
 
 
 def lab_overview(conn) -> dict:
@@ -12,13 +13,16 @@ def lab_overview(conn) -> dict:
     open_alerts = conn.execute(
         "SELECT COUNT(*) c FROM 风控告警 WHERE 已处置=0"
     ).fetchone()["c"]
+    track = rule_svc.track_status(conn)
     return {
         "lab": Config.LAB_NAME,
         "product": Config.PRODUCT,
         "offline": True,
         "counts": counts,
         "open_alerts": open_alerts,
-        "ruledrf_chip": "假绿",
+        "ruledrf_chip": "规页已亮" if track["aligned"] else "读草稿轨",
+        "rule_read_track": track["读轨"],
+        "rule_aligned": track["aligned"],
         "main_chain": [
             "装载品种与K线样本",
             "登记策略参数匣",

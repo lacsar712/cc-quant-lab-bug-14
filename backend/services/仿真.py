@@ -67,7 +67,7 @@ def simulate_order(
     direction = direction if direction in ("多", "空") else "多"
     offset = offset if offset in ("开", "平") else "开"
     px = float(price) if price else _last_price(conn, symbol_id)
-    slip = int(rule_svc.get_rule(conn, "slippage_ticks", "2"))
+    slip = int(rule_svc.get_effective_rule(conn, "slippage_ticks", "2"))
     px += sym["最小跳动"] * slip * (1 if direction == "多" else -1)
     open_lots = conn.execute(
         "SELECT COALESCE(SUM(手数),0) c FROM 仿真仓位 WHERE 品种_id=? AND 状态='持仓'",
@@ -83,7 +83,7 @@ def simulate_order(
             f"品种 {sym['代码']} 请求 {offset}{lots}手",
         )
         return {"ok": False, "error": guard.get("message"), "risk": True}
-    comm_rate = float(rule_svc.get_rule(conn, "commission_rate", "0.00015"))
+    comm_rate = float(rule_svc.get_effective_rule(conn, "commission_rate", "0.00015"))
     fee = round(px * lots * sym["合约乘数"] * comm_rate, 2)
     ticket = _ticket()
     conn.execute(

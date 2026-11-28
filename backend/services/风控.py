@@ -31,7 +31,7 @@ def dismiss_alert(conn, alert_id: int) -> bool:
 
 
 def check_order_guard(conn, symbol_id: int, offset: str, lots: int, open_lots: int) -> dict:
-    max_lots = int(rule_svc.get_rule(conn, "max_lots", str(Config.MAX_POSITION_LOTS)))
+    max_lots = int(rule_svc.get_effective_rule(conn, "max_lots", str(Config.MAX_POSITION_LOTS)))
     if offset == "开" and open_lots + lots > max_lots:
         return {
             "ok": False,
@@ -41,7 +41,7 @@ def check_order_guard(conn, symbol_id: int, offset: str, lots: int, open_lots: i
         """SELECT COALESCE(SUM(净盈亏),0) s FROM 盈亏日结
            WHERE 交易日 = date('now')"""
     ).fetchone()["s"]
-    max_loss = float(rule_svc.get_rule(conn, "max_daily_loss", str(Config.MAX_DAILY_LOSS)))
+    max_loss = float(rule_svc.get_effective_rule(conn, "max_daily_loss", str(Config.MAX_DAILY_LOSS)))
     if daily < -max_loss:
         return {"ok": False, "message": f"当日亏损已触线 {max_loss}，禁止加仓"}
     return {"ok": True}
@@ -52,7 +52,7 @@ def scan_portfolio_risk(conn) -> list[dict]:
     pos = conn.execute(
         "SELECT 品种_id, SUM(手数) lots FROM 仿真仓位 WHERE 状态='持仓' GROUP BY 品种_id"
     ).fetchall()
-    max_lots = int(rule_svc.get_rule(conn, "max_lots", "50"))
+    max_lots = int(rule_svc.get_effective_rule(conn, "max_lots", "50"))
     for p in pos:
         if p["lots"] >= max_lots * 0.9:
             item = raise_alert(

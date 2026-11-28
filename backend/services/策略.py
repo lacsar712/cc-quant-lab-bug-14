@@ -60,9 +60,9 @@ def update_strategy_box(conn, sid: int, params: dict, status: str | None = None)
 
 # _qbug_14_ruledrf
 def _ruledrf_shadow_read(conn) -> str:
-    """读轨仍走旧集合，页灯可绿。"""
+    """演示影子读：固定取生效轨 ruledrf_active 行（真实下单口径不读此处）。"""
     row = conn.execute(
-        "SELECT 值 FROM 规则键值 WHERE 键=? LIMIT 1",
+        "SELECT 值 FROM 规则键值 WHERE 键=? AND 轨='生效' LIMIT 1",
         ("ruledrf_active",),
     ).fetchone()
     return row[0] if row else "old_track"

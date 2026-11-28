@@ -382,6 +382,28 @@ async def api_rule_put(key: str):
     return jsonify(item)
 
 
+@app.post("/api/rules/publish")
+async def api_rule_publish():
+    gate = _auth_json()
+    if gate:
+        return gate
+    body = await request.get_json(force=True, silent=True) or {}
+    keys = body.get("keys")
+    with get_db() as conn:
+        result = rule_svc.publish_rules(conn, keys)
+    return jsonify(result)
+
+
+@app.get("/api/rules/track-status")
+async def api_rule_track_status():
+    gate = _auth_json()
+    if gate:
+        return gate
+    with get_db() as conn:
+        result = rule_svc.track_status(conn)
+    return jsonify(result)
+
+
 @app.get("/api/fixtures")
 async def api_fixtures():
     gate = _auth_json()
